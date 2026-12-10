@@ -1,0 +1,23 @@
+name: Sync upstream
+on:
+  schedule:
+    # 02:00 Beijing (18:00 UTC) daily — after the author's daytime updates.
+    # A failed merge (conflict) stops the job instead of overwriting.
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/maillab/cloud-mail.git || true
+          git fetch upstream
+          git merge upstream/main --no-edit
+          git push origin main

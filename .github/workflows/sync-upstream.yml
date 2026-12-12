@@ -7,6 +7,12 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  # NOTE: GITHUB_TOKEN has no "workflows" scope — adding workflows: write
+  # does nothing. So the merge below is done --no-commit and the deploy
+  # workflow is restored before committing, making the net change to
+  # .github/workflows/ zero. If GitHub still rejects the push because an
+  # upstream commit touched a workflow file, the only fix is a PAT with
+  # workflows permission stored as a repo secret and passed to checkout.
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -19,5 +25,13 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git remote add upstream https://github.com/maillab/cloud-mail.git || true
           git fetch upstream
-          git merge upstream/main --no-edit
+          BEFORE=$(git rev-parse HEAD)
+          git merge --no-commit --no-ff upstream/main
+          # Keep our own deploy setup: upstream removed CUSTOM_DOMAIN and
+          # the Initialize-database step, but mail.itboy.top is bound via
+          # them. Restore both files to the fork's pre-merge version
+          # BEFORE committing the merge, so the pushed commit does not
+          # change any workflow file at all.
+          git checkout $BEFORE -- .github/workflows/deploy-cloudflare.yml mail-worker/wrangler-action.toml
+          if [ -f .git/MERGE_HEAD ]; then git commit -m "merge upstream, keep fork deploy files"; fi
           git push origin main

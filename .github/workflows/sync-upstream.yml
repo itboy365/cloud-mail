@@ -1,6 +1,8 @@
+# 同步上游版本，由 Cloudflare itboy-cron 定时触发
+
 name: Sync upstream
 on:
-  # 定时任务时间（已由 Cloudflare itboy-cron 触发）
+  # 定时任务时间
   # schedule:
   #   - cron: '* * * * *'
   workflow_dispatch:

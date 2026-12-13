@@ -1,18 +1,11 @@
 name: Sync upstream
 on:
-  schedule:
-    # 02:00 Beijing (18:00 UTC) daily — after the author's daytime updates.
-    # A failed merge (conflict) stops the job instead of overwriting.
-    - cron: '0 18 * * *'
+  # 定时任务时间（已由 Cloudflare itboy-cron 触发）
+  # schedule:
+  #   - cron: '* * * * *'
   workflow_dispatch:
 permissions:
   contents: write
-  # NOTE: GITHUB_TOKEN has no "workflows" scope — adding workflows: write
-  # does nothing. So the merge below is done --no-commit and the deploy
-  # workflow is restored before committing, making the net change to
-  # .github/workflows/ zero. If GitHub still rejects the push because an
-  # upstream commit touched a workflow file, the only fix is a PAT with
-  # workflows permission stored as a repo secret and passed to checkout.
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -27,11 +20,6 @@ jobs:
           git fetch upstream
           BEFORE=$(git rev-parse HEAD)
           git merge --no-commit --no-ff upstream/main
-          # Keep our own deploy setup: upstream removed CUSTOM_DOMAIN and
-          # the Initialize-database step, but mail.itboy.top is bound via
-          # them. Restore both files to the fork's pre-merge version
-          # BEFORE committing the merge, so the pushed commit does not
-          # change any workflow file at all.
           git checkout $BEFORE -- .github/workflows/deploy-cloudflare.yml mail-worker/wrangler-action.toml
           if [ -f .git/MERGE_HEAD ]; then git commit -m "merge upstream, keep fork deploy files"; fi
           git push origin main

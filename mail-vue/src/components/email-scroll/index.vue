@@ -29,7 +29,7 @@
       </div>
 
       <div class="header-right">
-        <span v-if="type === 'trash' && !loading && settingStore.settings.trashCleanDays > 0" class="trash-cleanup-hint" :class="{ 'has-selection': checkedEmailCount }">
+        <span v-if="type === 'trash' && !firstLoad && settingStore.settings.trashCleanDays > 0" class="trash-cleanup-hint" :class="{ 'has-selection': checkedEmailCount }">
           {{ t('trashCleanupHint', { days: settingStore.settings.trashCleanDays }, settingStore.settings.trashCleanDays) }}
         </span>
         <span class="email-count" v-if="total">{{ $t('emailCount', {total: total}) }}</span>
@@ -856,7 +856,7 @@ watch(() => useAccountStore().currentAccountId, cancelPrefetch, {flush: 'sync'})
 onDeactivated(cancelPrefetch)
 onUnmounted(cancelPrefetch)
 
-async function jumpDetails(email) {
+function jumpDetails(email) {
   cancelPrefetch()
 
   if (dropdownShow.value) {
@@ -876,10 +876,6 @@ async function jumpDetails(email) {
     return
   }
 
-  if (props.type !== 'draft') {
-    const detail = await readDetail(email.emailId, props.type === 'all-email')
-    if (!detail) return
-  }
   emit('jump', email)
 }
 
@@ -968,7 +964,6 @@ function handleList(list) {
       8: { icon: 'bi:send-x-fill',         color: '#F56C6C', content: t('bounced') },
       4: { icon: 'bi:send-exclamation-fill', color: '#FBBD08', content: t('complained') },
       5: { icon: 'bi:send-arrow-up-fill',  color: '#FBBD08', content: t('delayed') },
-      6: { icon: 'mdi:email-lock', color: '#909399', content: t('saving') },
       7: { icon: 'ic:round-mark-email-read', color: '#FBBD08', content: t('noRecipient') },
     };
 
@@ -1476,7 +1471,7 @@ function renderHighlight(value, field) {
     color: var(--el-text-color-primary);;
 
     .trash-cleanup-hint {
-      margin: 6px 15px 0 0;
+      margin-top: 6px;
 
       @media (width < 390px) {
         &.has-selection {
@@ -1484,8 +1479,12 @@ function renderHighlight(value, field) {
         }
       }
 
-      @media (min-width: 1367px) {
-        margin-right: 20px;
+      &:has(+ .email-count) {
+        margin-right: 15px;
+
+        @media (min-width: 1367px) {
+          margin-right: 20px;
+        }
       }
     }
 
